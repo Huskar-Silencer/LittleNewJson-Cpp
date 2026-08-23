@@ -64,6 +64,8 @@ g++ -std=c++17 -O2 test_suite.cpp liten_json.cpp -o suite  # JSONTestSuite runne
 
 ## Usage
 
++ If you need to use it, all you need to do is to include liten_json.h and liten_json.cpp in your project.
+
 ### 1. Parse a document and read values
 
 ```cpp
