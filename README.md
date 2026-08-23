@@ -1,4 +1,4 @@
-# LittleNewJson-Cpp
+﻿# LittleNewJson-Cpp
 
 A lightweight, dependency-free JSON parser and serializer for C++17, built around `std::variant`. No third-party
 libraries required.
@@ -20,7 +20,7 @@ libraries required.
 - **Fast serialization** — a size-estimation pre-pass pre-allocates the output string, avoiding reallocation during the
   recursive walk.
 - **Conformance** — passes the full [JSONTestSuite](https://github.com/nst/JSONTestSuite) `test_parsing` set (95/95
-  `y_`, 188/188 `n_`).
+  `y_`, 188/188 `n_`, measured against the upstream suite).
 
 ## Project layout
 
@@ -32,7 +32,11 @@ libraries required.
 | `test_json.cpp`  | Functional tests (basics, business scenarios, edge cases, stringify round-trips). |
 | `test_perf.cpp`  | Performance benchmark (parse throughput / latency).                               |
 | `test_suite.cpp` | JSONTestSuite runner (`parsing` and `transform` modes).                           |
-| `JSONTestSuite/` | Third-party conformance suite used by `test_suite.cpp`.                           |
+
+> `JSONTestSuite/` is not bundled. To run the conformance suite, clone
+> [JSONTestSuite](https://github.com/nst/JSONTestSuite) into the project root
+> so that `JSONTestSuite/test_parsing/` and `JSONTestSuite/test_transform/`
+> exist.
 
 ## Building
 
@@ -54,8 +58,8 @@ Targets:
 ### Direct compilation (no CMake)
 
 ```sh
-g++ -std=c++17 -O2 library.cpp main.cpp -o app          # usage example
-g++ -std=c++17 -O2 test_suite.cpp library.cpp -o suite  # JSONTestSuite runner
+g++ -std=c++17 -O2 liten_json.cpp main.cpp -o app          # usage example
+g++ -std=c++17 -O2 test_suite.cpp liten_json.cpp -o suite  # JSONTestSuite runner
 ```
 
 ## Usage
@@ -64,7 +68,7 @@ g++ -std=c++17 -O2 test_suite.cpp library.cpp -o suite  # JSONTestSuite runner
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 int main() {
   const std::string text =
@@ -102,7 +106,7 @@ int main() {
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 void dump(const littlenewjson::LitenJsonNode& n) {
   using littlenewjson::NodeTypeEnum;
@@ -145,7 +149,7 @@ Since `GetAsObject()` and `GetAsArray()` return references to `std::map` / `std:
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 int main() {
   auto r = littlenewjson::ParseJsonString(R"({"a":1,"b":[10,20,30]})");
@@ -172,7 +176,7 @@ int main() {
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 int main() {
   using littlenewjson::LitenJsonNode;
@@ -210,7 +214,7 @@ error message.
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 int main() {
   littlenewjson::LitenJsonNode node;
@@ -229,7 +233,7 @@ int main() {
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 int main() {
   auto result = littlenewjson::ParseJsonString(R"({"x":[1,2]})");
@@ -246,7 +250,7 @@ with the offending position.
 
 ```cpp
 #include <iostream>
-#include "library.h"
+#include "liten_json.h"
 
 void check(const std::string& text) {
   auto r = littlenewjson::ParseJsonString(text);
@@ -397,7 +401,7 @@ std::cout << littlenewjson::Stringify(node) << std::endl;
 ### Functional tests
 
 ```sh
-g++ -std=c++17 -O2 test_json.cpp library.cpp -o test_json
+g++ -std=c++17 -O2 test_json.cpp liten_json.cpp -o test_json
 ./test_json        # 182 assertions; exits 0 on success
 ```
 
@@ -408,18 +412,19 @@ type-mismatch access, and `Stringify()` round-trip stability.
 
 ### JSONTestSuite conformance
 
-The `test_suite.cpp` runner executes the third-party [JSONTestSuite](https://github.com/nst/JSONTestSuite). Two modes
-are available:
+The `test_suite.cpp` runner executes the third-party
+[JSONTestSuite](https://github.com/nst/JSONTestSuite). Two modes are available:
 
 ```sh
 ./suite parsing   [path/to/test_parsing]   # y_* accept, n_* reject, i_* report
 ./suite transform [path/to/test_transform] # round-trip stability
 ```
 
-Without an explicit path, the runner looks in `JSONTestSuite/test_parsing` and `JSONTestSuite/test_transform` next to
-the executable's source.
+Without an explicit path, the runner looks in `JSONTestSuite/test_parsing` and
+`JSONTestSuite/test_transform` relative to the current working directory, so run it from the project root after placing
+the suite there.
 
-Current results:
+Historical results (against the upstream JSONTestSuite):
 
 - **test_parsing**: `95/95` `y_` accepted, `188/188` `n_` rejected, `35` `i_` reported.
 - **test_transform**: all valid documents round-trip stably; `number_*` values that overflow or underflow are rejected,
@@ -430,11 +435,13 @@ Current results:
 `test_perf.cpp` benchmarks **parse** and **serialize** separately on the same payloads. Run it with:
 
 ```sh
-g++ -std=c++17 -O2 -DNDEBUG test_perf.cpp library.cpp -o test_perf
+g++ -std=c++17 -O2 -DNDEBUG test_perf.cpp liten_json.cpp -o test_perf
 ./test_perf
 ```
 
 Example output (Release / `-O2`, local machine; figures vary by hardware):
+
+> This test is run on AMD R5 50 series CPUs.
 
 **Parse phase**
 
@@ -464,5 +471,5 @@ Example output (Release / `-O2`, local machine; figures vary by hardware):
 
 ## License
 
-This project is provided as-is. The bundled `JSONTestSuite/` directory is the JSONTestSuite project and retains its own
-license.
+This project is provided as-is. If you clone the JSONTestSuite for the conformance runner, that directory is the
+JSONTestSuite project and retains its own license.
